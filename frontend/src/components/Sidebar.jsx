@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import useStore from '../store/useStore';
 import DownloadButton from './DownloadButton';
+import { downloadAstMarkdown } from '../utils/exportAst';
 
 export default function Sidebar() {
     const { fetchTreeUrl, uploadZip, isLoading, treeData, edges: dependencyEdges, filters, setFilter, expandAll, collapseAll } = useStore();
@@ -231,59 +232,7 @@ export default function Sidebar() {
                             </h2>
                             <p className="text-xs font-bold text-gray-700 mb-6 leading-relaxed">Download a markdown representation of the graph, optimized for large LLM context windows.</p>
                             <button
-                                onClick={() => {
-                                    const dependencyMap = {};
-                                    dependencyEdges.forEach(edge => {
-                                        if (!dependencyMap[edge.source]) dependencyMap[edge.source] = [];
-                                        const sourceName = edge.target.split('#')[1]?.replace(/_\d+$/, '') || edge.target; // Actually target is used by source, wait.
-                                        // Wait, the edge in parser.py is: source = import (or called func), target = calling func
-                                        // So target (calling func) depends on source (import)
-                                        if (!dependencyMap[edge.target]) dependencyMap[edge.target] = [];
-                                        dependencyMap[edge.target].push(edge.source.split('#')[1]?.replace(/_\d+$/, '') || edge.source);
-                                    });
-
-                                    const generateTextMap = (node, depth = 0) => {
-                                        if (!node) return '';
-                                        let indent = '  '.repeat(depth);
-                                        let text = '';
-                                        
-                                        const type = node.attributes?.type;
-                                        if (type === 'function_group' || type === 'import_group' || type === 'class_group') {
-                                            return node.children ? node.children.map(c => generateTextMap(c, depth)).join('') : '';
-                                        }
-
-                                        let suffix = '';
-                                        if (type === 'tree') suffix = '/';
-                                        
-                                        let deps = '';
-                                        if (dependencyMap[node.attributes?.path]) {
-                                            // Deduplicate dependencies and clean up names
-                                            const uniqueDeps = [...new Set(dependencyMap[node.attributes.path].map(d => {
-                                                // Handle function names with byte offsets like name_123
-                                                return d.replace(/_\d+$/, '').replace(/^import_/, '');
-                                            }))];
-                                            deps = ` (uses: ${uniqueDeps.join(', ')})`;
-                                        }
-                                        
-                                        text += `${indent}- ${node.name}${suffix}${deps}\n`;
-                                        
-                                        if (node.children) {
-                                            text += node.children.map(c => generateTextMap(c, depth + 1)).join('');
-                                        }
-                                        return text;
-                                    };
-
-                                    const textContent = generateTextMap(treeData);
-                                    const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
-                                    const url = URL.createObjectURL(blob);
-                                    const a = document.createElement('a');
-                                    a.href = url;
-                                    a.download = `${treeData.name}-ast-map.txt`;
-                                    document.body.appendChild(a);
-                                    a.click();
-                                    document.body.removeChild(a);
-                                    URL.revokeObjectURL(url);
-                                }}
+                                onClick={() => downloadAstMarkdown(treeData, dependencyEdges)}
                                 className="w-full bg-purple-400 hover:bg-purple-300 text-black font-black uppercase tracking-widest px-4 py-3 border-3 border-black brutalist-shadow hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] transition-all flex items-center justify-center gap-3 text-sm"
                             >
                                 <Download className="w-5 h-5" strokeWidth={3} />
