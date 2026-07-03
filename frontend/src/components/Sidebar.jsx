@@ -10,6 +10,7 @@ import {
     Loader2
 } from 'lucide-react';
 import useStore from '../store/useStore';
+import DownloadButton from './DownloadButton';
 
 export default function Sidebar() {
     const { fetchTreeUrl, uploadZip, isLoading, treeData, edges: dependencyEdges, filters, setFilter, expandAll, collapseAll } = useStore();
@@ -288,6 +289,7 @@ export default function Sidebar() {
                                 <Download className="w-5 h-5" strokeWidth={3} />
                                 Download Markdown List
                             </button>
+                            <DownloadButton />
                         </motion.div>
                     )}
                 </AnimatePresence>
