@@ -14,7 +14,7 @@ import DownloadButton from './DownloadButton';
 import { downloadAstMarkdown } from '../utils/exportAst';
 
 export default function Sidebar() {
-    const { fetchTreeUrl, uploadZip, isLoading, treeData, edges: dependencyEdges, filters, setFilter, expandAll, collapseAll } = useStore();
+    const { fetchTreeUrl, uploadZip, isLoading, treeData, edges: dependencyEdges, filters, setFilter, closeAllWindows } = useStore();
     const [activeTab, setActiveTab] = useState('url'); // 'url' or 'zip'
     const [url, setUrl] = useState('');
     const fileInputRef = useRef(null);
@@ -200,20 +200,12 @@ export default function Sidebar() {
                                     <span className="text-xs font-bold text-black uppercase tracking-wider">Hide Test Files</span>
                                 </label>
                             </div>
-                            <div className="flex gap-2 mt-4">
-                                <button
-                                    onClick={expandAll}
-                                    className="flex-1 bg-white hover:bg-yellow-200 text-black font-black uppercase tracking-widest px-2 py-2 border-3 border-black brutalist-shadow-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all text-[10px]"
-                                >
-                                    Expand All
-                                </button>
-                                <button
-                                    onClick={collapseAll}
-                                    className="flex-1 bg-white hover:bg-yellow-200 text-black font-black uppercase tracking-widest px-2 py-2 border-3 border-black brutalist-shadow-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all text-[10px]"
-                                >
-                                    Collapse All
-                                </button>
-                            </div>
+                            <button
+                                onClick={closeAllWindows}
+                                className="w-full mt-4 bg-white hover:bg-red-300 text-black font-black uppercase tracking-widest px-2 py-2 border-3 border-black brutalist-shadow-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all text-[10px]"
+                            >
+                                Close All Windows
+                            </button>
                         </motion.div>
                     )}
                 </AnimatePresence>

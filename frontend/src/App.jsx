@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Network, AlertCircle, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
-import FlowVisualization from './components/FlowVisualization';
+import ArchitectureCanvas from './components/ArchitectureCanvas';
 import CommandPalette from './components/CommandPalette';
+import LoadingScreen from './components/LoadingScreen';
 import useStore from './store/useStore';
 
 function App() {
@@ -14,8 +15,18 @@ function App() {
         clearError
     } = useStore();
 
+    const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setIsInitialLoading(false), 900);
+        return () => clearTimeout(timer);
+    }, []);
+
     return (
-        <div className="h-screen w-full flex bg-[#fafafa] text-black selection:bg-black selection:text-white font-sans overflow-hidden">
+        <div className="h-full w-full flex bg-[#fafafa] text-black selection:bg-black selection:text-white font-sans overflow-hidden">
+            <AnimatePresence>
+                {isInitialLoading && <LoadingScreen key="initial-loading" />}
+            </AnimatePresence>
             <Sidebar />
             
             <main className="flex-1 relative flex flex-col">
@@ -59,7 +70,7 @@ function App() {
                                 transition={{ duration: 0.3 }}
                                 className="w-full h-full"
                             >
-                                <FlowVisualization />
+                                <ArchitectureCanvas />
                             </motion.div>
                         ) : (
                             <motion.div 

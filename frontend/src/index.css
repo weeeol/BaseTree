@@ -4,11 +4,24 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
+html {
+  /* Global UI scale tuned for 15" displays: shrinks all elements/windows ~15% */
+  zoom: 0.85;
+  height: 100%;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
   background-color: #fafafa;
   color: #000;
+  /* Compensate for zoom so the app fills the viewport (no blank strip at bottom) */
+  height: calc(100vh / 0.85);
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
 }
 
 /* Brutalist Utilities */

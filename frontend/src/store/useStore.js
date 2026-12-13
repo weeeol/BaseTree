@@ -10,31 +10,97 @@ const useStore = create((set) => ({
     hideImports: false,
     hideTests: false,
   },
-  collapsedNodes: new Set(),
+  // Window manager state for the Architecture Canvas desktop
+  openWindows: [], // [{ id, nodeId, x, y, z }]
+  focusedWindowId: null,
+  minimizedWindows: new Set(),
+  windowCounter: 0,
 
-  toggleCollapse: (nodeId) => set((state) => {
-    const newCollapsed = new Set(state.collapsedNodes);
-    if (newCollapsed.has(nodeId)) {
-      newCollapsed.delete(nodeId);
-    } else {
-      newCollapsed.add(nodeId);
+  openWindow: (nodeId, position) => set((state) => {
+    const existing = state.openWindows.find((w) => w.nodeId === nodeId);
+    if (existing) {
+      const minimizedWindows = new Set(state.minimizedWindows);
+      minimizedWindows.delete(existing.id);
+      return {
+        focusedWindowId: existing.id,
+        minimizedWindows,
+        openWindows: state.openWindows.map((w) =>
+          w.id === existing.id ? { ...w, z: state.windowCounter + 1 } : w
+        ),
+        windowCounter: state.windowCounter + 1,
+      };
     }
-    return { collapsedNodes: newCollapsed };
-  }),
-  expandAll: () => set({ collapsedNodes: new Set() }),
-  collapseAll: () => set((state) => {
-    const allGroupIds = new Set();
-    const collectIds = (node) => {
-        if (!node) return;
-        const type = node.attributes?.type;
-        if (type === 'tree' || type === 'function_group' || type === 'import_group' || type === 'class_group') {
-            const id = node.attributes?.path;
-            if (id) allGroupIds.add(id);
-        }
-        if (node.children) node.children.forEach(collectIds);
+    const id = `win-${state.windowCounter}`;
+    const z = state.windowCounter + 1;
+    return {
+      openWindows: [...state.openWindows, { id, nodeId, x: position.x, y: position.y, z }],
+      focusedWindowId: id,
+      windowCounter: state.windowCounter + 1,
     };
-    collectIds(state.treeData);
-    return { collapsedNodes: allGroupIds };
+  }),
+
+  closeWindow: (windowId) => set((state) => {
+    const remaining = state.openWindows.filter((w) => w.id !== windowId);
+    const minimizedWindows = new Set(state.minimizedWindows);
+    minimizedWindows.delete(windowId);
+    let focusedWindowId = state.focusedWindowId;
+    if (focusedWindowId === windowId) {
+      const top = [...remaining].sort((a, b) => b.z - a.z)[0];
+      focusedWindowId = top ? top.id : null;
+    }
+    return { openWindows: remaining, minimizedWindows, focusedWindowId };
+  }),
+
+  focusWindow: (windowId) => set((state) => {
+    if (state.focusedWindowId === windowId) return state;
+    const minimizedWindows = new Set(state.minimizedWindows);
+    minimizedWindows.delete(windowId);
+    return {
+      focusedWindowId: windowId,
+      minimizedWindows,
+      openWindows: state.openWindows.map((w) =>
+        w.id === windowId ? { ...w, z: state.windowCounter + 1 } : w
+      ),
+      windowCounter: state.windowCounter + 1,
+    };
+  }),
+
+  toggleMinimize: (windowId) => set((state) => {
+    const minimizedWindows = new Set(state.minimizedWindows);
+    if (minimizedWindows.has(windowId)) {
+      minimizedWindows.delete(windowId);
+      return {
+        minimizedWindows,
+        focusedWindowId: windowId,
+        openWindows: state.openWindows.map((w) =>
+          w.id === windowId ? { ...w, z: state.windowCounter + 1 } : w
+        ),
+        windowCounter: state.windowCounter + 1,
+      };
+    }
+    minimizedWindows.add(windowId);
+    let focusedWindowId = state.focusedWindowId;
+    if (focusedWindowId === windowId) {
+      const visible = state.openWindows.filter(
+        (w) => w.id !== windowId && !minimizedWindows.has(w.id)
+      );
+      const top = [...visible].sort((a, b) => b.z - a.z)[0];
+      focusedWindowId = top ? top.id : null;
+    }
+    return { minimizedWindows, focusedWindowId };
+  }),
+
+  closeAllWindows: () => set({
+    openWindows: [],
+    focusedWindowId: null,
+    minimizedWindows: new Set(),
+  }),
+
+  resetWindows: () => set({
+    openWindows: [],
+    focusedWindowId: null,
+    minimizedWindows: new Set(),
+    windowCounter: 0,
   }),
 
   setFilter: (key, value) => set((state) => ({ 
@@ -44,7 +110,7 @@ const useStore = create((set) => ({
   clearError: () => set({ error: null }),
 
   fetchTreeUrl: async (url) => {
-    set({ isLoading: true, error: null, searchQuery: '', collapsedNodes: new Set() });
+    set({ isLoading: true, error: null, searchQuery: '', openWindows: [], focusedWindowId: null, minimizedWindows: new Set(), windowCounter: 0 });
     
     try {
       const response = await fetch('http://localhost:3001/api/tree', {
@@ -78,7 +144,7 @@ const useStore = create((set) => ({
   },
 
   uploadZip: async (file) => {
-    set({ isLoading: true, error: null, searchQuery: '', collapsedNodes: new Set() });
+    set({ isLoading: true, error: null, searchQuery: '', openWindows: [], focusedWindowId: null, minimizedWindows: new Set(), windowCounter: 0 });
 
     try {
       const formData = new FormData();
